@@ -55,6 +55,12 @@ jobs:
       GODOT_TEMPLATE_VERSION: 4.7.2.stable
 
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+          persist-credentials: false
+
       - name: Validate public packaging inputs
         run: |
           set -euo pipefail
@@ -76,12 +82,6 @@ jobs:
           test "$(xcodebuild -version | awk '/^Xcode / { print $2 }')" = 27.1
           xcrun --sdk iphoneos --show-sdk-version
           xcrun --sdk macosx --show-sdk-version
-
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          submodules: false
-          persist-credentials: false
 
       - name: Set up .NET for N2System NativeAOT
         uses: actions/setup-dotnet@v6

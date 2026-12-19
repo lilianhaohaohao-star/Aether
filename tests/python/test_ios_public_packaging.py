@@ -118,6 +118,14 @@ class IOSPublicPackagingTests(unittest.TestCase):
         self.assertIn('if [[ "$SIDELOAD_COMPAT" == "1" ]]; then', script)
         self.assertIn("omitting GameImport extension and restricted entitlements", script)
 
+    def test_public_workflow_checks_out_repository_before_running_repo_scripts(self):
+        workflow = (REPO / ".github/workflows/build-ios-public.yml").read_text(
+            encoding="utf-8"
+        )
+        checkout = workflow.index("- name: Checkout Repository")
+        validation = workflow.index("- name: Validate public packaging inputs")
+        self.assertLess(checkout, validation)
+
 
 if __name__ == "__main__":
     unittest.main()
