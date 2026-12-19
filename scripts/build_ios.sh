@@ -4,6 +4,20 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+PUBLIC_BUNDLE_ID="${AETHER_IOS_PUBLIC_BUNDLE_ID:-}"
+SIDELOAD_COMPAT="${AETHER_IOS_SIDELOAD_COMPAT:-0}"
+case "$SIDELOAD_COMPAT" in
+    0|1) ;;
+    *)
+        echo "Error: AETHER_IOS_SIDELOAD_COMPAT must be 0 or 1." >&2
+        exit 1
+        ;;
+esac
+if [[ "$SIDELOAD_COMPAT" == "1" && -z "$PUBLIC_BUNDLE_ID" ]]; then
+    echo "Error: AETHER_IOS_SIDELOAD_COMPAT=1 requires AETHER_IOS_PUBLIC_BUNDLE_ID." >&2
+    exit 1
+fi
+
 BUILD_TYPE="debug"
 SIMULATOR=false
 SIMULATOR_ARCH="${IOS_SIMULATOR_ARCH:-x86_64}"
@@ -877,6 +891,12 @@ else
         EXPORT_MODE="--export-release"
     fi
     with_ios_only_gdextension
+    if [[ -n "$PUBLIC_BUNDLE_ID" ]]; then
+        echo "==> Applying fork-specific unsigned iOS Bundle ID"
+        python3 "$PROJECT_ROOT/.github/scripts/ios_public_packaging.py" rewrite-export \
+            --project "$PROJECT_ROOT/out/godot/ios/$BUILD_TYPE_LOWER/Aether.xcodeproj" \
+            --bundle-id "$PUBLIC_BUNDLE_ID"
+    fi
     host_slice="ios-arm64"
     host_arch="arm64"
     host_flags=()
@@ -910,8 +930,12 @@ else
     fi
     python3 "$PROJECT_ROOT/tools/stage_renpy_ios.py" \
         --project "$PROJECT_ROOT/out/godot/ios/$BUILD_TYPE_LOWER/Aether.xcodeproj" --runtime "$RENPY_BUNDLE_DIR"
-    python3 "$PROJECT_ROOT/tools/stage_ios_game_import.py" \
-        --project "$PROJECT_ROOT/out/godot/ios/$BUILD_TYPE_LOWER/Aether.xcodeproj"
+    if [[ "$SIDELOAD_COMPAT" == "1" ]]; then
+        echo "[INFO] Sideload compatibility mode: omitting GameImport extension and restricted entitlements."
+    else
+        python3 "$PROJECT_ROOT/tools/stage_ios_game_import.py" \
+            --project "$PROJECT_ROOT/out/godot/ios/$BUILD_TYPE_LOWER/Aether.xcodeproj"
+    fi
     if [[ "$SIMULATOR" == false ]]; then
         python3 "$PROJECT_ROOT/tools/stage_aether_unity.py" --ios-project "$PROJECT_ROOT/out/godot/ios/$BUILD_TYPE_LOWER/Aether.xcodeproj"
     fi

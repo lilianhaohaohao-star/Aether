@@ -90,7 +90,8 @@ jobs:
     needs: release-version-gate
     # Upstream bot candidates run only the secretless RFVP provider checks.
     if: >-
-      ${{ !cancelled() &&
+      ${{ github.repository == 'AetherKiri/Aether' &&
+          !cancelled() &&
           !(needs.release-version-gate.result == 'success' && needs.release-version-gate.outputs.skip_build == 'true') &&
           !startsWith(github.head_ref, 'rfvp-update/') &&
           !startsWith(github.ref_name, 'rfvp-update/') &&
